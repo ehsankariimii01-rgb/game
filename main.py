@@ -1,3 +1,7 @@
+import time
+import msvcrt
+
+
 def wants_to_play():
     while True:
         start = input("Do you want to play? (yes/no): ").strip().lower()
@@ -8,6 +12,12 @@ def wants_to_play():
             return False
 
         print("Please enter only 'yes' or 'no'.")
+
+
+def get_players():
+    player1 = input("Enter name of Player 1: ").strip() or "Player 1"
+    player2 = input("Enter name of Player 2: ").strip() or "Player 2"
+    return [player1, player2]
 
 
 def get_questions():
@@ -30,18 +40,74 @@ def get_questions():
     ]
 
 
-def ask_question(question):
+def get_answer_with_timeout(timeout=8):
+    answer = ""
+    start_time = time.perf_counter()
+
+    print("Answer: ", end="", flush=True)
+
+    while True:
+        elapsed_time = time.perf_counter() - start_time
+
+        if elapsed_time >= timeout:
+            print("\nTime is up!")
+            return None, elapsed_time
+
+        if msvcrt.kbhit():
+            character = msvcrt.getwch()
+
+            if character in ("\r", "\n"):
+                print()
+                return answer.strip().upper(), time.perf_counter() - start_time
+
+            if character == "\b":
+                if answer:
+                    answer = answer[:-1]
+                    print("\b \b", end="", flush=True)
+            else:
+                answer += character
+                print(character, end="", flush=True)
+
+
+def ask_question(question, player):
+    print(f"\n{player}'s turn")
     print(question["question"])
 
     for option in question["options"]:
         print(option)
 
-    user_answer = input("Please enter your choice: ").strip().upper()
+    answer, elapsed_time = get_answer_with_timeout()
 
-    if user_answer == question["answer"]:
-        print("Yoohoo!")
-    else:
+    if answer is None:
+        print("No points.")
+        return 0
+
+    if answer != question["answer"]:
         print("Oops!")
+        print(f"Answer time: {elapsed_time:.2f} seconds")
+        return 0
+
+    if elapsed_time <= 5:
+        print("Yoohoo!")
+        print(f"10 points! Answer time: {elapsed_time:.2f} seconds")
+        return 10
+
+    print("Yoohoo!")
+    print(f"5 points! Answer time: {elapsed_time:.2f} seconds")
+    return 5
+
+
+def show_winner(players, scores):
+    print("\nFinal scores:")
+    print(f"{players[0]}: {scores[0]} points")
+    print(f"{players[1]}: {scores[1]} points")
+
+    if scores[0] > scores[1]:
+        print(f"{players[0]} wins!")
+    elif scores[1] > scores[0]:
+        print(f"{players[1]} wins!")
+    else:
+        print("It's a tie!")
 
 
 def play_game():
@@ -49,8 +115,14 @@ def play_game():
         print("The game was not started.")
         return
 
-    for question in get_questions():
-        ask_question(question)
+    players = get_players()
+    scores = [0, 0]
+
+    for question_index, question in enumerate(get_questions()):
+        player_index = question_index % 2
+        scores[player_index] += ask_question(question, players[player_index])
+
+    show_winner(players, scores)
 
 
 play_game()
