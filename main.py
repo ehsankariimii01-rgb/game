@@ -110,6 +110,12 @@ def show_winner(players, scores):
         print("It's a tie!")
 
 
+def play_turn(player, question, score):
+    print(f"\n--- {player}'s turn ---")
+    score += ask_question(question, player)
+    return score
+
+
 def play_game():
     if not wants_to_play():
         print("The game was not started.")
@@ -117,10 +123,13 @@ def play_game():
 
     players = get_players()
     scores = [0, 0]
-
-    for question_index, question in enumerate(get_questions()):
-        player_index = question_index % 2
-        scores[player_index] += ask_question(question, players[player_index])
+    for question in get_questions():
+        for current_player, player in enumerate(players):
+            scores[current_player] = play_turn(
+                player,
+                question,
+                scores[current_player]
+            )
 
     show_winner(players, scores)
 
